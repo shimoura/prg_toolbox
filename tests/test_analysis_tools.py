@@ -7,8 +7,8 @@ import pytest
 
 from prg_toolbox import observables as obs
 from prg_toolbox.analysis_tools import (
-    average_across_windows_for_functions,
     average_observable_sample_values,
+    average_samples_for_functions,
     binarize_data,
     binary_array_from_stamps,
     binary_array_from_zscore,
@@ -316,24 +316,24 @@ class TestAverageObservableSampleValues:
     def test_scalar_observable_averages_correctly(self, cgvars):
         instance = obs.mean_variance(cgvars)
         stacked = np.stack([instance.values, instance.values + 1.0], axis=0)
+        expected = instance.values + 0.5
         result = average_observable_sample_values(instance, stacked)
-        np.testing.assert_allclose(result.avg_across_windows, instance.values + 0.5)
+        np.testing.assert_allclose(result.avg_across_windows, expected)
+        np.testing.assert_array_equal(result.values, stacked)
 
 
-class TestAverageAcrossWindowsForFunctions:
+class TestAverageSamplesForFunctions:
     def test_averages_matching_length_trials(self):
-        rg_steps = 2
         trial_a = [np.array([1.0, 2.0]), np.array([10.0, 20.0])]
         trial_b = [np.array([3.0, 4.0]), np.array([30.0, 40.0])]
-        avg, std = average_across_windows_for_functions([trial_a, trial_b], rg_steps)
+        avg, std, _ = average_samples_for_functions([trial_a, trial_b])
         np.testing.assert_allclose(avg[0], [2.0, 3.0])
         np.testing.assert_allclose(avg[1], [20.0, 30.0])
 
     def test_truncates_to_shortest_trial_length(self):
-        rg_steps = 1
         trial_a = [np.array([1.0, 2.0, 3.0])]
         trial_b = [np.array([5.0, 6.0])]  # shorter
-        avg, std = average_across_windows_for_functions([trial_a, trial_b], rg_steps)
+        avg, std, _ = average_samples_for_functions([trial_a, trial_b])
         assert len(avg[0]) == 2
         np.testing.assert_allclose(avg[0], [3.0, 4.0])
 

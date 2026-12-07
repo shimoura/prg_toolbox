@@ -924,10 +924,7 @@ class momentum_space_distribution:
         set of bins. Since the phi^(K) have zero mean and unit variance by
         construction, the trivial (Gaussian) reference is the standard normal
         distribution. Convergence to a fixed non-Gaussian form as K decreases
-        is the signature of a non-trivial fixed point; a non-Gaussian shape
-        alone is not, since it also arises, for example, from independent
-        units driven by a shared latent variable (Nicoletti et al., 2020,
-        Appendix B).
+        is the signature of a non-trivial fixed point.
 
         Parameters
         ----------

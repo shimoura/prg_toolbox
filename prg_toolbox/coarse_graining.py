@@ -209,12 +209,10 @@ def _drop_invalid_rows(
     data_array : ndarray of shape (N_valid, t)
         Input array with the invalid rows removed.
     original_idx : ndarray of int, shape (N_valid,)
-        Index of every surviving row in the array the caller passed in.
+        Indices of the surviving rows in the array the caller passed in.
     """
-    # original_idx tracks, for every row still present in data_array,
-    # its index in the array the caller originally passed in. It is
-    # refined below as rows get dropped, so stored indices always point
-    # back to original variables.
+    # original_idx maps the rows still in data_array to their index in the
+    # original array, and is updated as rows are dropped.
     original_idx = np.arange(data_array.shape[0])
 
     row_has_nan = np.any(np.isnan(data_array), axis=1)
@@ -233,7 +231,7 @@ def _drop_invalid_rows(
         original_idx = original_idx[~row_has_nan]
 
     # Identify and remove constant rows (zero variance) before assigning
-    # base-level indices, so filtered-out variables never appear in the
+    # base-level indices, so filtered-out variables do not appear in the
     # stored indices and can't be mistaken for surviving variables downstream.
     row_is_constant = np.all(data_array == data_array[:, [0]], axis=1)
     if np.any(row_is_constant):
@@ -556,7 +554,7 @@ class MSVariables:
     This class applies the momentum-space coarse graining introduced by
     Meshulam et al. (2018, arXiv:1812.11904) and analyzed by Nicoletti et al.
     (2020), who give it in the form used here (their Eqs. 6-7). Instead of merging
-    pairs of correlated variables, every variable is projected onto the K
+    pairs of correlated variables, the variables are projected onto the K
     principal components of the covariance matrix with the largest
     eigenvalues, discarding the fine-grained (small-variance) modes:
 
@@ -568,9 +566,9 @@ class MSVariables:
     (K = N, all modes kept) gives the z-scored original variables.
 
     Unlike real-space coarse graining, the number of variables does not
-    shrink with k: every step returns N variables. To keep memory usage at
+    shrink with k: all steps return N variables. To keep memory usage at
     a single copy of the data, the coarse-grained variables are computed on
-    demand by `get_MS_variables` rather than stored for every step.
+    demand by `get_MS_variables` instead of stored.
 
     Parameters
     ----------
@@ -667,7 +665,7 @@ class MSVariables:
         Compute the momentum-space coarse-grained variables at step k.
 
         Projects the mean-subtracted data onto the K = N / 2^k leading
-        covariance eigenvectors and rescales every variable to unit variance.
+        covariance eigenvectors and rescales the variables to unit variance.
 
         Parameters
         ----------
@@ -683,7 +681,7 @@ class MSVariables:
 
         Notes
         -----
-        The projection matrix P = U_K U_K^T is never built explicitly:
+        The projection matrix P = U_K U_K^T is not built explicitly:
         U_K (U_K^T x) costs O(N K t) instead of O(N^2 t).
         """
         if not isinstance(k, (int, np.integer)) or not 0 <= k <= self.rg_steps:

@@ -921,7 +921,7 @@ class momentum_space_distribution:
         For each coarse-graining step k, pools the values of all
         momentum-space variables phi^(K) (K = N / 2^k leading principal
         components kept) and estimates their probability density on a fixed
-        set of bins. Since every phi^(K) has zero mean and unit variance by
+        set of bins. Since the phi^(K) have zero mean and unit variance by
         construction, the trivial (Gaussian) reference is the standard normal
         distribution. Convergence to a fixed non-Gaussian form as K decreases
         is the signature of a non-trivial fixed point; a non-Gaussian shape

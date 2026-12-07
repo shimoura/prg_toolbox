@@ -292,7 +292,7 @@ class TestMSVariables:
         zscored = (x - x.mean(axis=1, keepdims=True)) / x.std(axis=1, keepdims=True)
         np.testing.assert_allclose(msvars.get_MS_variables(0), zscored, atol=1e-10)
 
-    def test_every_step_has_zero_mean_and_unit_variance(self, random_binary_array):
+    def test_steps_have_zero_mean_and_unit_variance(self, random_binary_array):
         msvars = MSVariables(random_binary_array, rg_steps=5)
         for k in range(msvars.rg_steps + 1):
             phi = msvars.get_MS_variables(k)
@@ -301,7 +301,7 @@ class TestMSVariables:
             np.testing.assert_allclose(phi.std(axis=1), 1.0)
 
     def test_single_mode_variables_are_perfectly_correlated(self, random_binary_array):
-        # With K = 1, every variable is a rescaled copy of the first principal
+        # With K = 1, the variables are rescaled copies of the first principal
         # component, so all pairwise correlations are +-1.
         msvars = MSVariables(random_binary_array, rg_steps=5)
         corr = np.corrcoef(msvars.get_MS_variables(5))
@@ -396,8 +396,8 @@ class TestMSVariablesKnownAnswers:
     """
 
     def test_gaussian_data_stays_gaussian(self, rng):
-        # Every phi is a linear combination of jointly Gaussian variables,
-        # hence exactly Gaussian at every step, whatever the correlations.
+        # Linear combinations of jointly Gaussian variables are Gaussian,
+        # whatever the correlations.
         mixing = rng.standard_normal((32, 32))
         data = mixing @ rng.standard_normal((32, 40000))
         msvars = MSVariables(data, rg_steps=5)
@@ -408,7 +408,7 @@ class TestMSVariablesKnownAnswers:
     def shared_probability_model(self):
         """
         Conditionally independent binary units of Nicoletti et al. (2020),
-        Appendix B: at each time step every unit fires independently with
+        Appendix B: at each time step the units fire independently with
         the same probability xi, drawn uniformly from [0, 1].
         """
         rng = np.random.default_rng(0)
@@ -425,7 +425,7 @@ class TestMSVariablesKnownAnswers:
         assert msvars.eigenvalues[0] == pytest.approx(1 / 4 + (N - 1) / 12, rel=0.02)
         assert np.mean(msvars.eigenvalues[1:]) == pytest.approx(1 / 6, rel=0.01)
 
-    def test_shared_probability_model_kurtosis_at_every_step(
+    def test_shared_probability_model_kurtosis_across_steps(
         self, shared_probability_model
     ):
         # With r = K/N, phi_i = (xi - 1/2) + r * (own noise) + (Gaussian mix
@@ -433,7 +433,7 @@ class TestMSVariablesKnownAnswers:
         #   <phi^2> = 1/12 + r/6
         #   <phi^4> = 1/80 + r/20 + r^2/10 - r^3/15 - r^4/30.
         # It runs from -2 (r = 1, z-scored fair coin) to -6/5 (r -> 0,
-        # uniform distribution) and never approaches the Gaussian value 0.
+        # uniform distribution) and does not approach the Gaussian value 0.
         _, msvars = shared_probability_model
         r = msvars.cutoffs / msvars.cutoffs[0]
         fourth_moment = 1 / 80 + r / 20 + r**2 / 10 - r**3 / 15 - r**4 / 30
@@ -448,7 +448,7 @@ class TestMSVariablesKnownAnswers:
     def test_shared_probability_model_last_mode_recovers_latent_variable(
         self, shared_probability_model
     ):
-        # With one mode kept, every unit becomes the z-scored population
+        # With one mode kept, the units become the z-scored population
         # rate, i.e. the hidden probability xi, which is uniform: bounded by
         # +-sqrt(3) once it has unit variance.
         xi, msvars = shared_probability_model

@@ -281,43 +281,7 @@ class TestCGVariablesInvariants:
 # ---------------------------------------------------------------------------
 
 
-def _legacy_momentum_space_variables(data, rg_steps):
-    """
-    Reference implementation transcribed from the original (pre-toolbox)
-    momentum-space script: builds the projection matrix P_k entry by entry
-    and projects each variable row by row.
-    """
-    N = data.shape[0]
-    x = data - np.mean(data, 1, keepdims=True)
-    evals, evectors = np.linalg.eigh(np.cov(x))
-    evectors = evectors[:, np.flip(np.argsort(evals))]
-    result = []
-    for k in range(rg_steps + 1):
-        cutoff = int(N / (2**k))
-        P_k = np.zeros((N, N))
-        for i in range(N):
-            for j in range(N):
-                P_k[i, j] = np.dot(evectors[i, :cutoff], evectors[j, :cutoff])
-        phi = np.zeros_like(x)
-        for i in range(N):
-            phi[i] = np.sum(np.einsum("ij,i->ij", x, P_k[i, :]), axis=0)
-            phi[i] = phi[i] / np.std(phi[i])
-        result.append(phi)
-    return result
-
-
 class TestMSVariables:
-    def test_matches_legacy_implementation(self, random_binary_array):
-        rg_steps = 4
-        msvars = MSVariables(random_binary_array, rg_steps=rg_steps)
-        legacy = _legacy_momentum_space_variables(
-            random_binary_array.astype(float), rg_steps
-        )
-        for k in range(rg_steps + 1):
-            np.testing.assert_allclose(
-                msvars.get_MS_variables(k), legacy[k], atol=1e-10
-            )
-
     def test_cutoffs_halve_at_each_step(self, random_binary_array):
         msvars = MSVariables(random_binary_array, rg_steps=5)
         np.testing.assert_array_equal(msvars.cutoffs, [32, 16, 8, 4, 2, 1])

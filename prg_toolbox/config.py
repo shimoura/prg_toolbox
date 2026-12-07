@@ -172,8 +172,7 @@ class AnalysisParams:
     momentum_space_bins : array_like of float, optional
         Bin edges passed to `momentum_space_distribution` when it is listed in
         `observables`. If None, the observable's default edges are used
-        (201 edges evenly spaced over [-10, 10]). Spiking data usually needs
-        a wider range, e.g. ``np.linspace(-10, 45, 551)``. Default is None.
+        (201 edges evenly spaced over [-10, 10]). Default is None.
     cluster_method : str, optional
         The metric used to pair similar variables during coarse graining.
         Options include: 'pearson', 'spearman', 'mutual_information', 'cosine',

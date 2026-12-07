@@ -21,7 +21,7 @@ The configuration parameters are grouped into the following specialized classes:
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 from . import observables as obs
 from .verbosity import validate_verbosity
@@ -169,10 +169,12 @@ class AnalysisParams:
     rg_steps : int, optional
         Number of iterative coarse-graining reduction loops to apply. Default is 7
         (stores the raw variables' statistics).
-    momentum_space_bins : array_like of float, optional
-        Bin edges passed to `momentum_space_distribution` when it is listed in
-        `observables`. If None, the observable's default edges are used
-        (201 edges evenly spaced over [-10, 10]). Default is None.
+    momentum_space_n_bins : int, optional
+        Number of histogram bins used by `momentum_space_distribution` when it
+        is listed in `observables`. Default is 200.
+    momentum_space_range : tuple of float, optional
+        Lower and upper edge ``(low, high)`` of the histogram used by
+        `momentum_space_distribution`. Default is (-10.0, 10.0).
     cluster_method : str, optional
         The metric used to pair similar variables during coarse graining.
         Options include: 'pearson', 'spearman', 'mutual_information', 'cosine',
@@ -220,7 +222,8 @@ class AnalysisParams:
         ]
     )
     rg_steps: int = 7
-    momentum_space_bins: Optional[Any] = None  # bin edges; None -> observable default
+    momentum_space_n_bins: int = 200
+    momentum_space_range: Tuple[float, float] = (-10.0, 10.0)
     cluster_method: str = "pearson"  # Options: 'pearson', 'spearman', 'mutual_info', 'cosine', 'hamming', 'random'
 
     loading: DataLoadingParams = field(default_factory=DataLoadingParams)

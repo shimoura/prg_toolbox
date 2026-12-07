@@ -63,7 +63,8 @@ def run_PRG(data, user_params: AnalysisParams = None):
     observable_call_list = params.observables
     rg_steps = params.rg_steps
     cluster_method = params.cluster_method
-    momentum_space_bins = params.momentum_space_bins
+    momentum_space_n_bins = params.momentum_space_n_bins
+    momentum_space_range = params.momentum_space_range
 
     # Each coarse graining is only run if some requested observable needs it
     needs_momentum_space = any(
@@ -180,7 +181,11 @@ def run_PRG(data, user_params: AnalysisParams = None):
             for call in observable_call_list:
                 with timed_step(f"observable: {call.__name__}", verbose, indent="  "):
                     if is_momentum_space_observable(call):
-                        CG_observable = call(msvar, bins=momentum_space_bins)
+                        CG_observable = call(
+                            msvar,
+                            n_bins=momentum_space_n_bins,
+                            bin_range=momentum_space_range,
+                        )
                     else:
                         CG_observable = call(cgvar)
                     observable_stacker[call.__name__].append(
@@ -212,7 +217,9 @@ def run_PRG(data, user_params: AnalysisParams = None):
         else:
             stacked_data = observable_stacker[key]
             if is_momentum_space_observable(call):
-                CG_observable = call(msvar, bins=momentum_space_bins)
+                CG_observable = call(
+                    msvar, n_bins=momentum_space_n_bins, bin_range=momentum_space_range
+                )
             else:
                 CG_observable = call(cgvar)
             CG_observable = average_observable_sample_values_for_functions(

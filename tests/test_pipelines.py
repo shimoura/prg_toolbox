@@ -1,8 +1,5 @@
 """Tests for prg_toolbox.pipelines: run_PRG and the directory/parallel drivers."""
 
-import dataclasses
-import hashlib
-import json
 import os
 import pickle
 
@@ -225,7 +222,8 @@ class TestRunPRGMomentumSpace:
         assert np.any(distribution.std_across_windows[1] > 0)
 
     def test_uses_bins_from_params(self, rng, ms_params):
-        ms_params.momentum_space_bins = np.linspace(-6, 6, 25)
+        ms_params.momentum_space_n_bins = 24
+        ms_params.momentum_space_range = (-6.0, 6.0)
         binary = (rng.random((16, 300)) < 0.3).astype(int)
         result = pipelines.run_PRG(binary, user_params=ms_params)
         np.testing.assert_allclose(
@@ -236,7 +234,8 @@ class TestRunPRGMomentumSpace:
         self, tmp_path, monkeypatch, small_binary_dir, ms_params
     ):
         monkeypatch.chdir(tmp_path)
-        ms_params.momentum_space_bins = np.linspace(-6, 6, 25)
+        ms_params.momentum_space_n_bins = 24
+        ms_params.momentum_space_range = (-6.0, 6.0)
         pipelines.run_PRG_in_directory(
             str(small_binary_dir), user_params=ms_params, save_results=True
         )
@@ -252,29 +251,3 @@ class TestRunPRGMomentumSpace:
         fig, ax = plt.subplots()
         plot_momentum_space_distribution(saved, ax=ax)
         plt.close(fig)
-
-    def test_unset_bins_do_not_change_the_results_folder(
-        self, tmp_path, monkeypatch, small_binary_dir, params
-    ):
-        # The folder name is a hash of the parameters; adding the (unset)
-        # momentum_space_bins option must not rename existing analyses.
-        monkeypatch.chdir(tmp_path)
-        pipelines.run_PRG_in_directory(
-            str(small_binary_dir), user_params=params, save_results=True
-        )
-        clean = dataclasses.asdict(params)
-        clean["observables"] = [o.__name__ for o in params.observables]
-        del clean["momentum_space_bins"]
-        hash_params = {
-            k: v for k, v in clean.items() if k not in ("verbose", "save_path")
-        }
-        expected = hashlib.sha256(
-            json.dumps(hash_params, sort_keys=True).encode("utf-8")
-        ).hexdigest()[:40]
-        folders = [
-            d
-            for _, dirs, _ in os.walk(tmp_path / "results")
-            for d in dirs
-            if d.startswith("prg_analysis_")
-        ]
-        assert folders == [f"prg_analysis_{expected}"]

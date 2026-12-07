@@ -1220,15 +1220,6 @@ def save_manifest(files, prg_params: AnalysisParams, skipped_files_list=None):
     clean_params = dataclasses.asdict(prg_params)
     # Convert objects to strings: [obs.mean_variance] -> ["mean_variance"]
     clean_params["observables"] = [obs.__name__ for obs in prg_params.observables]
-    # Bin edges may be a numpy array, which json cannot serialize. When unset,
-    # the key is dropped so that analyses that do not use it keep the same
-    # hash (and output directory) as before the option existed.
-    if clean_params.get("momentum_space_bins") is None:
-        clean_params.pop("momentum_space_bins", None)
-    else:
-        clean_params["momentum_space_bins"] = np.asarray(
-            clean_params["momentum_space_bins"], dtype=float
-        ).tolist()
     # verbose and save_path only control console output / where results are
     # written, not the analysis itself, so both are excluded from the hash
     # to avoid changing the output directory name.

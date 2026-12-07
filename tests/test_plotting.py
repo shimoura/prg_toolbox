@@ -148,7 +148,7 @@ class TestPlotMomentumSpaceDistribution:
 
     def test_x_limits_follow_occupied_bins(self, random_binary_array, ax):
         msvars = MSVariables(random_binary_array, rg_steps=4)
-        wide = momentum_space_distribution(msvars, bins=np.linspace(-50, 50, 1001))
+        wide = momentum_space_distribution(msvars, n_bins=1000, bin_range=(-50, 50))
         plot_momentum_space_distribution(wide, ax=ax)
         occupied = np.concatenate([wide.bin_centers[y > 0] for y in wide.values[1:]])
         low, high = ax.get_xlim()

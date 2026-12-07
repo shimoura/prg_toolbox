@@ -200,20 +200,24 @@ class TestMomentumSpaceDistribution:
 
     def test_custom_bins_are_used(self, msvars):
         edges = np.linspace(-8, 8, 33)
-        result = obs.momentum_space_distribution(msvars, bins=edges)
-        np.testing.assert_array_equal(result.bin_edges, edges)
+        result = obs.momentum_space_distribution(msvars, n_bins=32, bin_range=(-8, 8))
+        np.testing.assert_allclose(result.bin_edges, edges)
         np.testing.assert_allclose(result.bin_centers, (edges[:-1] + edges[1:]) / 2)
 
     def test_values_outside_bins_warn_and_lower_the_mass(self, msvars):
-        edges = np.linspace(-1, 1, 21)
         with pytest.warns(UserWarning, match="outside the bin range"):
-            result = obs.momentum_space_distribution(msvars, bins=edges)
-        dx = np.diff(edges)
+            result = obs.momentum_space_distribution(
+                msvars, n_bins=20, bin_range=(-1, 1)
+            )
+        dx = np.diff(result.bin_edges)
         assert all(np.sum(density * dx) < 1.0 for density in result.values)
 
-    def test_invalid_bins_raise(self, msvars):
-        with pytest.raises(ValueError, match="increasing bin edges"):
-            obs.momentum_space_distribution(msvars, bins=[0.0, 1.0, 0.5])
+    @pytest.mark.parametrize(
+        "n_bins, bin_range", [(0, (-1, 1)), (10, (1, -1)), (10, (1, 1))]
+    )
+    def test_invalid_bins_raise(self, msvars, n_bins, bin_range):
+        with pytest.raises(ValueError, match="n_bins must be a positive integer"):
+            obs.momentum_space_distribution(msvars, n_bins=n_bins, bin_range=bin_range)
 
     def test_rejects_real_space_variables(self, cgvars):
         with pytest.raises(ValueError, match="MSVariables"):
@@ -237,11 +241,6 @@ class TestMomentumSpaceDistribution:
         assert np.all(np.diff(kurtosis) < 0)
         assert abs(kurtosis[-1]) < 0.5
 
-    def test_rejects_number_of_bins(self, random_binary_array):
-        msvars = MSVariables(random_binary_array, rg_steps=2)
-        with pytest.raises(ValueError, match="number of bins is not accepted"):
-            obs.momentum_space_distribution(msvars, bins=50)
-
     def test_gaussian_data_gives_standard_normal_density(self, rng):
         # Known answer: Gaussian data stays exactly Gaussian, and phi has
         # zero mean and unit variance, so the density is N(0, 1) at all steps.
@@ -249,7 +248,8 @@ class TestMomentumSpaceDistribution:
         data = mixing @ rng.standard_normal((32, 40000))
         result = obs.momentum_space_distribution(
             MSVariables(data, rg_steps=5, verbose="silent"),
-            bins=np.linspace(-4, 4, 41),
+            n_bins=40,
+            bin_range=(-4, 4),
         )
         standard_normal = np.exp(-(result.bin_centers**2) / 2) / np.sqrt(2 * np.pi)
         core = np.abs(result.bin_centers) < 2.5
@@ -267,7 +267,8 @@ class TestMomentumSpaceDistribution:
         data = (rng.random((128, 40000)) < xi).astype(float)
         result = obs.momentum_space_distribution(
             MSVariables(data, rg_steps=7, verbose="silent"),
-            bins=np.linspace(-3, 3, 11),
+            n_bins=10,
+            bin_range=(-3, 3),
         )
         density = result.values[-1]
         inside = np.abs(result.bin_centers) < 1.0

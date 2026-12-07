@@ -914,7 +914,7 @@ class activity_distribution:
 
 
 class momentum_space_distribution:
-    def __init__(self, MS_variables, bins=None):
+    def __init__(self, MS_variables, n_bins=200, bin_range=(-10, 10)):
         """
         Compute the distribution of momentum-space coarse-grained variables.
 
@@ -934,14 +934,17 @@ class momentum_space_distribution:
         MS_variables : MSVariables output object from the momentum-space
             coarse graining procedure.
 
-        bins : array_like of float, optional
-            Bin edges shared by all steps (not a number of bins, which
-            would make the edges depend on the data). Using the same edges for every
-            step, window or dataset keeps their densities directly
-            comparable (and stackable). Values outside the edges are not
+        n_bins : int, optional
+            Number of histogram bins. Default is 200.
+
+        bin_range : tuple of float, optional
+            Lower and upper edge of the histogram, ``(low, high)``. The bins
+            are evenly spaced over this range and are the same for all
+            steps, so the densities of different steps, windows or datasets
+            can be compared and averaged. Values outside the range are not
             counted, but still enter the normalization, so the density
             integrates to the fraction of values inside the range.
-            Default is 201 edges evenly spaced over [-10, 10].
+            Default is (-10, 10).
 
         Attributes
         ----------
@@ -988,19 +991,14 @@ class momentum_space_distribution:
         self.cutoffs = MS_variables.cutoffs
         self.verbose = getattr(MS_variables, "verbose", "warnings")
 
-        if bins is None:
-            bins = np.linspace(-10, 10, 201)
-        self.bin_edges = np.asarray(bins, dtype=np.float64)
-        if (
-            self.bin_edges.ndim != 1
-            or self.bin_edges.size < 2
-            or np.any(np.diff(self.bin_edges) <= 0)
-        ):
+        n_bins = int(n_bins)
+        low, high = bin_range
+        if n_bins < 1 or not low < high:
             raise ValueError(
-                "bins must be a 1D array of at least two increasing bin edges, "
-                "e.g. np.linspace(-10, 10, 201). A number of bins is not accepted, "
-                "so that the edges stay the same for every step and dataset."
+                "n_bins must be a positive integer and bin_range must be "
+                "(low, high) with low < high, e.g. n_bins=200, bin_range=(-10, 10)."
             )
+        self.bin_edges = np.linspace(low, high, n_bins + 1)
         self.bin_centers = (self.bin_edges[:-1] + self.bin_edges[1:]) / 2
 
         values = self.get_momentum_space_distribution(MS_variables, self.bin_edges)
@@ -1046,7 +1044,7 @@ class momentum_space_distribution:
                     f"At step {k} (K = {MS_variables.cutoffs[k]}), "
                     f"{100 * outside_fraction:.3g}% of the values fall outside the "
                     f"bin range [{bin_edges[0]}, {bin_edges[-1]}] and are not counted "
-                    f"in the density. Widen `bins` to include them.",
+                    f"in the density. Widen `bin_range` to include them.",
                     self.verbose,
                 )
 
